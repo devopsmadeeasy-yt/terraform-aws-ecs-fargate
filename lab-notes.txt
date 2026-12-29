@@ -1,0 +1,37 @@
+This is an ECS service configuration tutorial, not a live deploy.
+Use Terraform 1.11.x and AWS provider 6.0.0. In a disposable copy, run
+terraform init -backend=false, terraform validate, terraform test.
+Mock provider tests evaluate the actual reusable child module and root wiring.
+The image URI, subnet IDs, security group ID and execution-role ARN in the
+test are fictional fixtures; Terraform contacts no AWS APIs in this lab.
+A real authorized deployment requires an existing private ECR image (EP11),
+three eligible private subnets in one VPC, their task security group, DNS and
+outbound network access to the registry and S3 layers (NAT or the requisite
+ECR interface and S3 gateway endpoints; EP09), and an execution role trusted by
+ecs-tasks.amazonaws.com with required pull permissions. Deployer needs
+appropriate ECS permissions and iam:PassRole for the approved execution role.
+An application that calls AWS APIs needs a separate task role; nginx does not.
+For live deployment supply real values through variables, pin the image by
+digest for reproducibility, review terraform plan, costs and cleanup before
+separate owner authorization. No public IP, inbound internet access, ALB or
+public endpoint is provisioned here. EP13 covers load balancing.
+For separately authorized live deployment only, use:
+aws ecs describe-services --cluster dme-dev-web --services dme-dev-web
+aws ecs list-tasks --cluster dme-dev-web --service-name dme-dev-web
+aws ecs describe-tasks --cluster dme-dev-web --tasks <task-arn-from-list>
+Inspect desiredCount, runningCount, pendingCount, deployments, service events
+and each task lastStatus. These are read-only examples, not captured results.
+Two RUNNING tasks are not proof the application responds; verify inside the
+private network or via an approved load balancer in a later lesson.
+Costs: Fargate requested CPU/memory during task runtime, image storage,
+NAT/endpoints and optional logging. Scale down/delete the authorized service
+and cluster using the exact reviewed Terraform plan; do not destroy shared
+VPC/IAM/ECR prerequisites managed elsewhere. Delete the local disposable copy
+after mock verification; no AWS resources exist for this lab.
+Sources:
+https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html
+https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service_definition_parameters.html
+https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+https://registry.terraform.io/providers/hashicorp/aws/6.0.0/docs/resources/ecs_service
+https://registry.terraform.io/providers/hashicorp/aws/6.0.0/docs/resources/ecs_task_definition
+https://developer.hashicorp.com/terraform/language/tests/mocking

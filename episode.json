@@ -1,0 +1,603 @@
+{
+  "series": "AWS",
+  "episode": 12,
+  "title": "ECS with Fargate",
+  "platform": "youtube",
+  "width": 1920,
+  "height": 1080,
+  "scenes": [
+    {
+      "duration": 3,
+      "type": "intro"
+    },
+    {
+      "type": "hook",
+      "duration": 14,
+      "headline": "From an image to a managed service",
+      "narration": "Understand how Fargate runs an ECS service, then define two private web tasks with a reusable Terraform module. Verify the plan locally.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Objective",
+      "notes": "Builds on EP07 IAM, EP09 connectivity and EP11 ECR.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "ECR image",
+            "detail": "Versioned container artifact"
+          },
+          {
+            "label": "ECS service",
+            "detail": "Maintain two tasks"
+          },
+          {
+            "label": "Fargate",
+            "detail": "Managed container compute"
+          }
+        ],
+        "links": [
+          "reference",
+          "schedule"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "ECS is the orchestrator; Fargate is capacity",
+      "narration": "ECS decides which tasks should run and maintains the requested service. Fargate supplies the CPU and memory without an EC2 fleet.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "ECS fundamentals",
+      "notes": "You still own the image, network and permissions.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "ECS",
+            "detail": "Orchestrates tasks and services"
+          },
+          {
+            "label": "Fargate",
+            "detail": "Runs containers on managed capacity"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Cluster, task definition and running task",
+      "narration": "The cluster is a logical grouping. A task definition is a versioned specification. A task is a running instance of that specification.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "ECS fundamentals",
+      "notes": "",
+      "footer": "",
+      "concept": {
+        "kind": "stack",
+        "nodes": [
+          {
+            "label": "Cluster",
+            "detail": "Logical grouping of workloads"
+          },
+          {
+            "label": "Task definition",
+            "detail": "Image, size, port, execution role"
+          },
+          {
+            "label": "Task",
+            "detail": "Running instance"
+          }
+        ],
+        "links": [
+          "organizes",
+          "instantiates"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "A service keeps the desired count running",
+      "narration": "A service references a task definition revision and replaces stopped tasks to maintain its desired replica count.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Service scheduling",
+      "notes": "A desired count is not a guarantee of readiness.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Desired count: 2",
+            "detail": "Declare the steady-state target"
+          },
+          {
+            "label": "ECS scheduler",
+            "detail": "Place or replace tasks"
+          },
+          {
+            "label": "Running tasks",
+            "detail": "Two replicas when stable"
+          }
+        ],
+        "links": [
+          "reconcile",
+          "launch"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "A task can stop; the service replaces it",
+      "narration": "If a task stops, the service scheduler attempts to start another. A new task definition revision triggers a deployment when the service is updated.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Service scheduling",
+      "notes": "Deployment events reveal placement and startup failures.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Standalone task",
+            "detail": "Runs once, unless explicitly restarted"
+          },
+          {
+            "label": "Service task",
+            "detail": "Replacement and deployment managed by ECS"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 14,
+      "headline": "Request capacity for each task",
+      "narration": "Fargate uses supported CPU and memory combinations. This example requests 256 CPU units and 512 MiB for each Linux web task.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Fargate sizing",
+      "notes": "Choose size from measurements; scaling replicas changes total requested resources.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "One task",
+            "detail": "0.25 vCPU and 512 MiB"
+          },
+          {
+            "label": "Two tasks",
+            "detail": "0.5 vCPU and 1 GiB requested total"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Each task receives a network interface",
+      "narration": "Fargate requires awsvpc mode. Each task receives an ENI in a chosen subnet, governed by the task security group.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Networking",
+      "notes": "An internet-facing load balancer is not part of this episode.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Private subnets",
+            "detail": "Three existing subnet IDs"
+          },
+          {
+            "label": "Task ENI",
+            "detail": "Private IP; no public IP"
+          },
+          {
+            "label": "Security group",
+            "detail": "Controls permitted traffic"
+          }
+        ],
+        "links": [
+          "attach",
+          "protect"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 16,
+      "headline": "Private tasks still need a path to ECR",
+      "narration": "For private ECR pulls, arrange outbound access through NAT or the required ECR API and registry endpoints plus S3 access. Private DNS and security rules must work.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Networking",
+      "notes": "Existing network prerequisites; no new NAT or endpoints here.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Fargate task",
+            "detail": "Image pull and layer requests"
+          },
+          {
+            "label": "NAT or endpoints",
+            "detail": "Existing connectivity from EP09"
+          },
+          {
+            "label": "ECR and S3",
+            "detail": "Registry API and image layers"
+          }
+        ],
+        "links": [
+          "connect",
+          "retrieve"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Execution role and task role are different",
+      "narration": "ECS uses an execution role to pull private images and perform supported agent operations. Application code uses a task role only if it needs AWS API access.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "IAM",
+      "notes": "The sample accepts an existing execution role ARN; nginx needs no task role.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Execution role",
+            "detail": "ECS agent: pull image, send logs if configured"
+          },
+          {
+            "label": "Task role",
+            "detail": "Application identity for AWS API calls"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 14,
+      "headline": "Deploy the version built in the previous episode",
+      "narration": "Pass the image URI from your ECR build pipeline. For reproducible deployment, pin the image digest. Ensure the role can pull that repository.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Image identity",
+      "notes": "",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "CI build",
+            "detail": "Publish unique version to ECR"
+          },
+          {
+            "label": "Terraform input",
+            "detail": "Reviewed image URI or digest"
+          },
+          {
+            "label": "Task definition",
+            "detail": "Stores the selected image"
+          }
+        ],
+        "links": [
+          "publish",
+          "reference"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Separate environment inputs from implementation",
+      "narration": "A reusable local module owns the cluster, task definition and service. Root configuration supplies the name, image, private subnets, security groups and execution role.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Module design",
+      "notes": "The module can be checked in and versioned independently later.",
+      "footer": "",
+      "concept": {
+        "kind": "stack",
+        "nodes": [
+          {
+            "label": "Environment root",
+            "detail": "Development-specific inputs"
+          },
+          {
+            "label": "Fargate module",
+            "detail": "Reusable resource declarations"
+          },
+          {
+            "label": "AWS ECS",
+            "detail": "Cluster, task definition, service"
+          }
+        ],
+        "links": [
+          "calls",
+          "declares"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Know what a continuously running service costs",
+      "narration": "Two tasks accrue requested CPU and memory charges while running. Include registry storage, any NAT or endpoint costs, and logging if enabled.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Cost and safety",
+      "notes": "No pricing promises. This lesson executes only the local mock verification.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Local mock plan",
+            "detail": "No cloud resources or AWS API operations"
+          },
+          {
+            "label": "Live service",
+            "detail": "Task runtime plus supporting infrastructure"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "code",
+      "duration": 15,
+      "headline": "Pin the Terraform and AWS provider versions",
+      "narration": "",
+      "filename": "versions.tf",
+      "language": "hcl",
+      "code": "terraform {\n  required_version = \"~> 1.11.0\"\n  required_providers {\n    aws = {\n      source  = \"hashicorp/aws\"\n      version = \"6.0.0\"\n    }\n  }\n}\nprovider \"aws\" {\n  region = \"us-west-2\"\n}",
+      "chapter": "Terraform setup",
+      "notes": "Terraform 1.11.x and AWS provider 6.0.0. The isolated lab does not use AWS credentials.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 13,
+      "headline": "Declare the existing environment inputs",
+      "narration": "",
+      "filename": "variables.tf",
+      "language": "hcl",
+      "code": "variable \"image\" { type = string }\nvariable \"subnet_ids\" { type = list(string) }\nvariable \"security_group_ids\" { type = list(string) }\nvariable \"execution_role_arn\" { type = string }",
+      "chapter": "Terraform module",
+      "notes": "Supply the image, private subnet IDs, task security group IDs and execution role ARN. No IDs or credentials are hardcoded into the live root.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 18,
+      "headline": "Call the reusable Fargate module",
+      "narration": "",
+      "filename": "main.tf",
+      "language": "hcl",
+      "code": "module \"web\" {\n  source              = \"./modules/fargate\"\n  name                = \"dme-dev-web\"\n  image               = var.image\n  subnet_ids          = var.subnet_ids\n  security_group_ids  = var.security_group_ids\n  execution_role_arn  = var.execution_role_arn\n  desired_count       = 2\n}",
+      "chapter": "Terraform module",
+      "notes": "The root passes environment settings and asks for two replicas. Everything inside this module call is shown together.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 12,
+      "headline": "Create a logical ECS cluster",
+      "narration": "",
+      "filename": "modules/fargate/cluster.tf",
+      "language": "hcl",
+      "code": "resource \"aws_ecs_cluster\" \"web\" {\n  name = var.name\n  tags = { Environment = \"dev\" }\n}",
+      "chapter": "Terraform module",
+      "notes": "The cluster names the workload grouping. Fargate capacity is selected on the service; no EC2 instances are declared.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 15,
+      "headline": "Define container JSON in a separate complete local",
+      "narration": "",
+      "filename": "modules/fargate/task.tf",
+      "language": "hcl",
+      "code": "locals {\n  containers = jsonencode([{\n    name = \"web\", image = var.image\n    essential = true\n    portMappings = [{ containerPort = 80, protocol = \"tcp\" }]\n  }])\n}",
+      "chapter": "Task definition",
+      "notes": "jsonencode builds the essential web container, its approved ECR image and port 80. The task definition references the complete value.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 19,
+      "headline": "Register one complete Fargate task definition",
+      "narration": "",
+      "filename": "modules/fargate/task.tf",
+      "language": "hcl",
+      "code": "resource \"aws_ecs_task_definition\" \"web\" {\n  family                   = var.name\n  requires_compatibilities = [\"FARGATE\"]\n  network_mode             = \"awsvpc\"\n  cpu                      = \"256\"\n  memory                   = \"512\"\n  execution_role_arn       = var.execution_role_arn\n  container_definitions    = local.containers\n  tags                     = { Environment = \"dev\" }\n}",
+      "chapter": "Task definition",
+      "notes": "FARGATE, awsvpc, 256 CPU units, 512 MiB and an execution role. The container definitions come from the previous complete locals block.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 20,
+      "headline": "Create the complete ECS service declaration",
+      "narration": "",
+      "filename": "modules/fargate/service.tf",
+      "language": "hcl",
+      "code": "resource \"aws_ecs_service\" \"web\" {\n  name            = var.name\n  cluster         = aws_ecs_cluster.web.id\n  task_definition = aws_ecs_task_definition.web.arn\n  desired_count   = var.desired_count\n  launch_type     = \"FARGATE\"\n  network_configuration {\n    subnets         = var.subnet_ids\n    security_groups = var.security_group_ids\n    assign_public_ip = false\n  }\n}",
+      "chapter": "Service",
+      "notes": "The service uses the exact task revision ARN, two replicas, Fargate and existing private network inputs. No public IP.",
+      "footer": "Entire service block on one screen."
+    },
+    {
+      "type": "code",
+      "duration": 13,
+      "headline": "Expose the cluster and service names",
+      "narration": "",
+      "filename": "modules/fargate/outputs.tf",
+      "language": "hcl",
+      "code": "output \"cluster_name\" {\n  value = aws_ecs_cluster.web.name\n}\noutput \"service_name\" {\n  value = aws_ecs_service.web.name\n}",
+      "chapter": "Outputs",
+      "notes": "Expose stable names from the child module. The root forwards these outputs for inspection.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 14,
+      "headline": "Run the isolated mock tests",
+      "narration": "",
+      "filename": "Terminal",
+      "language": "bash",
+      "code": "terraform init -backend=false\nterraform validate\nterraform test",
+      "chapter": "Verification",
+      "notes": "Mock tests check root wiring and the actual child module's task and service settings.",
+      "footer": "No apply or AWS credentials."
+    },
+    {
+      "type": "code",
+      "duration": 12,
+      "headline": "Expected local configuration result",
+      "narration": "",
+      "filename": "Expected output",
+      "language": "text",
+      "code": "Success! 2 passed, 0 failed.",
+      "chapter": "Verification",
+      "notes": "Expected until the exact test runs. Mock tests do not create tasks, pull images, or prove a service is healthy.",
+      "footer": ""
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Verify the service after deployment",
+      "narration": "Compare desired, running and pending counts. Check deployment events for startup and scheduling failures.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Live verification",
+      "notes": "Read-only AWS CLI examples are in the companion notes; no live execution.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Describe service",
+            "detail": "Desired and running counts"
+          },
+          {
+            "label": "List tasks",
+            "detail": "Get task ARNs"
+          },
+          {
+            "label": "Describe tasks",
+            "detail": "Check status and stop reason"
+          }
+        ],
+        "links": [
+          "inspect",
+          "verify"
+        ]
+      }
+    },
+    {
+      "type": "code",
+      "duration": 17,
+      "headline": "Inspect the service and its tasks",
+      "narration": "",
+      "filename": "Terminal",
+      "language": "bash",
+      "code": "aws ecs describe-services \\\n  --cluster dme-dev-web \\\n  --services dme-dev-web\n\naws ecs list-tasks \\\n  --cluster dme-dev-web \\\n  --service-name dme-dev-web",
+      "chapter": "Live verification",
+      "notes": "After deployment, expect two running tasks and a completed rollout. RUNNING does not prove app health.",
+      "footer": "Not executed in this offline lab."
+    },
+    {
+      "type": "explanation",
+      "duration": 14,
+      "headline": "Retire the service, not shared foundations",
+      "narration": "For an authorized lab, review the destroy plan for this module's service, task definition and cluster. Keep the shared network, repository and IAM role managed by their own configurations.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Cleanup",
+      "notes": "Only remove the disposable local directory in this mock lab.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Module-owned resources",
+            "detail": "Service, task definition, cluster"
+          },
+          {
+            "label": "Shared prerequisites",
+            "detail": "VPC, subnets, ECR and IAM role"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "One module, one service, two desired tasks",
+      "narration": "ECS orchestrates; Fargate runs containers. The module ties a versioned image, task size, IAM and private networking to the service. Next: load balancing.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Recap",
+      "notes": "The local plan verifies configuration, not deployed infrastructure.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Task definition",
+            "detail": "Complete reusable contract"
+          },
+          {
+            "label": "Service",
+            "detail": "Desired replicas and network"
+          },
+          {
+            "label": "Verification",
+            "detail": "Inspect actual state when authorized"
+          }
+        ],
+        "links": [
+          "reference",
+          "check"
+        ]
+      }
+    },
+    {
+      "duration": 10,
+      "type": "outro"
+    }
+  ]
+}

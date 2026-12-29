@@ -1,0 +1,1 @@
+Terraform 1.11.x; AWS provider 6.0.0; isolated HOME; init without backend, validate, two mocked plan tests; remove disposable directory. No AWS credentials or apply.
